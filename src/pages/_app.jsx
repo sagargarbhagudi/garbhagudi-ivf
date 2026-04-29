@@ -1,0 +1,152 @@
+// import dynamic from 'next/dynamic';
+// import { ThemeUIProvider, Flex } from 'theme-ui';
+// import theme from 'theme';
+// import '../styles/globals.css';
+// import { DM_Sans } from 'next/font/google';
+// import { useRouter } from 'next/router';
+
+// const dmSans = DM_Sans({
+//   weight: ['400', '500', '600', '700', '800'],
+//   subsets: ['latin'],
+//   style: ['normal'],
+// });
+
+// // Dynamically load non-essential components
+// const SalesIQ = dynamic(() => import('components/SalesIQ'), {
+//   ssr: false,
+//   // loading: () => null, // Optional loading state
+// });
+// const FloatPhone = dynamic(() => import('components/phoneFloat'), {
+//   ssr: false,
+//   // loading: () => null,
+// });
+// const Footer = dynamic(() => import('components/footer/footer'), {
+//   ssr: false,
+//   // loading: () => null,
+// });
+// function MyApp({ Component, pageProps }) {
+//   const router = useRouter();
+
+//   return (
+//     <ThemeUIProvider theme={theme}>
+//       <Flex
+//         sx={{
+//           minHeight: '100vh',
+//           flexDirection: 'column',
+//           justifyContent: 'space-between',
+//         }}
+//       >
+//         {/* Main component */}
+//         <main sx={{ variant: 'layout.main' }} className={dmSans.className}>
+//           <Component {...pageProps} />
+//         </main>
+
+//         {/* Defer loading of less critical components */}
+//         <FloatPhone />
+//         {router.pathname !== '/ivf/treatment-cost' && <SalesIQ />}
+//         <Footer />
+//       </Flex>
+//     </ThemeUIProvider>
+//   );
+// }
+
+// export default MyApp;
+
+import dynamic from 'next/dynamic';
+import { ThemeUIProvider, Flex } from 'theme-ui';
+import theme from 'theme';
+import '../styles/globals.css';
+import { DM_Sans } from 'next/font/google';
+import { useRouter } from 'next/router';
+import Script from 'next/script';
+
+const dmSans = DM_Sans({
+  weight: ['400', '500', '700'],
+  subsets: ['latin'],
+  display: 'swap', // Improves LCP by showing fallback font first
+});
+
+const SalesIQ = dynamic(() => import('components/SalesIQ'), { ssr: false });
+const SalesIQLandingNext = dynamic(
+  () => import('components/SalesIQLandingNext'),
+  { ssr: false },
+);
+const FloatPhone = dynamic(() => import('components/phoneFloat'), {
+  ssr: false,
+});
+const Footer = dynamic(() => import('components/footer/footer'), {
+  ssr: false,
+});
+
+function MyApp({ Component, pageProps }) {
+  const router = useRouter();
+  const isLandingNext = router.pathname === '/';
+
+  return (
+    <ThemeUIProvider theme={theme}>
+      <Flex
+        sx={{
+          /* Homepage landing: avoid a tall empty band between page and site footer. */
+          minHeight: isLandingNext ? 'auto' : '100vh',
+          flexDirection: 'column',
+          justifyContent: isLandingNext ? 'flex-start' : 'space-between',
+        }}
+        className={dmSans.className}
+        data-viewport-dxr=''
+        suppressHydrationWarning
+      >
+        <Script
+          id='gtm'
+          strategy='lazyOnload'
+          dangerouslySetInnerHTML={{
+            __html: `
+          (function(w,d,s,l,i){w[l]=w[l]||[];
+          w[l].push({'gtm.start': new Date().getTime(),event:'gtm.js'});
+          var f=d.getElementsByTagName(s)[0],
+          j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';
+          j.async=true;j.src=
+          'https://www.googletagmanager.com/gtm.js?id='+i+dl;
+          f.parentNode.insertBefore(j,f);
+          })(window,document,'script','dataLayer','GTM-NT9BZ69');
+        `,
+          }}
+        />
+        <Script
+          id='hotjar'
+          strategy='lazyOnload'
+          dangerouslySetInnerHTML={{
+            __html: `
+    (function(h,o,t,j,a,r){
+        h.hj=h.hj||function(){(h.hj.q=h.hj.q||[]).push(arguments)};
+        h._hjSettings={hjid:6671155,hjsv:6};
+        a=o.getElementsByTagName('head')[0];
+        r=o.createElement('script');r.async=1;
+        r.src=t+h._hjSettings.hjid+j+h._hjSettings.hjsv;
+        a.appendChild(r);
+    })(window,document,'https://static.hotjar.com/c/hotjar-','.js?sv=');
+            `,
+          }}
+        />
+        <main
+          sx={{
+            variant: 'layout.main',
+            /* Prevent flex column from leaving a tall empty strip before <Footer> on short pages. */
+            ...(isLandingNext
+              ? { flex: '0 0 auto', flexGrow: 0, minHeight: 0 }
+              : {}),
+          }}
+        >
+          <Component {...pageProps} />
+        </main>
+
+        {!isLandingNext && <FloatPhone />}
+        {isLandingNext && <SalesIQLandingNext />}
+        {!isLandingNext &&
+          router.pathname !== '/ivf/treatment-cost' && <SalesIQ />}
+        <Footer />
+      </Flex>
+    </ThemeUIProvider>
+  );
+}
+
+export default MyApp;
